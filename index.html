@@ -24,7 +24,7 @@ b{font-weight:800}.n{white-space:nowrap;font-variant-numeric:tabular-nums}.s{col
 <style>
 #lock{position:fixed;inset:0;z-index:50;background:#ffd83d;display:grid;place-items:center;padding:24px}#lock form{display:grid;gap:14px;width:min(360px,100%);text-align:center}
 #hm{position:fixed;inset:0;z-index:60;background:#ffd83d;display:grid;place-content:center;justify-items:center;gap:18px;padding:28px;text-align:center}#hm img{width:112px;height:112px;border-radius:26px}#hm ol{margin:0;padding-left:1.4em;text-align:left}#hm button{min-width:240px;min-height:56px}
-.old #settle{opacity:.45;pointer-events:none}.old #mon::after{content:"更新中";font-size:12px;margin-left:8px;opacity:.7}</style>
+.old #mon::after{content:"更新中";font-size:12px;margin-left:8px;opacity:.7}</style>
 <script>
 /* Googleのプログラム（api）とのやりとり。家計簿の本体は、この窓口だけを使う */
 const APP='https://script.google.com/macros/s/AKfycbwQxMskY8AZ445XM-9z4E7u0v90rr0aZsqB7wxEZ6JFW_Vgv2bHAXs_znSlfhtDOfH11Q/exec';
@@ -383,9 +383,14 @@ const setMe=p=>{me=p||null;store.set('kakeibo.me',p||'');render()};$('s-me').onc
 $('sform').onsubmit=async e=>{e.preventDefault();if(busy||!ready)return;busy=true;try{await put('settings/main',{...S,a:$('s-a').value.trim(),b:$('s-b').value.trim()});document.activeElement?.blur();toast('名前を保存しました')}catch(x){toast(why(x))}finally{busy=false;render()}};
 
 /* ---- 精算 ---- */
-function openSettle(id,from,n){st={id,from};st.month=id?E.get(id).month:m;$('s-t').textContent=sm(st.month)+'の精算';$('st-who').innerHTML=`${pill(from)}<b>→</b>${pill(oth(from))}`;$('st-amt').value=n;$('st-del').hidden=!id;$('st-ok').textContent=id?'保存':'精算ずみにする';err('st-err','');$('sdlg').showModal()}
+function openSettle(id,from,n){st={id,from,n};st.month=id?E.get(id).month:m;$('s-t').textContent=sm(st.month)+'の精算';$('st-who').innerHTML=`${pill(from)}<b>→</b>${pill(oth(from))}`;$('st-amt').value=n;$('st-del').hidden=!id;$('st-ok').textContent=id?'保存':'精算ずみにする';err('st-err','');$('sdlg').showModal()}
 $('settle').onclick=()=>openSettle(null,due>0?'b':'a',Math.abs(due));
-$('stform').onsubmit=async e=>{e.preventDefault();if(busy||!st)return;const n=parse($('st-amt').value);if(!(n>0))return err('st-err','金額を数字で入れてください。');busy=true;const o=st.id&&E.get(st.id),d=o?.date||today(),lb=$('st-ok').textContent;$('st-ok').disabled=true;$('st-ok').textContent='保存しています…';
+$('stform').onsubmit=async e=>{e.preventDefault();if(busy||!st)return;const n=parse($('st-amt').value);if(!(n>0))return err('st-err','金額を数字で入れてください。');
+  /* 確定する前に、最新の記録と金額が合っているか確かめる */
+  if(!st.id){const s0=st,b=$('st-ok'),old=()=>document.documentElement.classList.contains('old');if(s0.w)return;
+    if(old()){s0.w=1;const t=b.textContent;err('st-err','');b.disabled=true;b.textContent='最新を確認しています…';for(let i=0;i<150&&old();i++)await new Promise(r=>setTimeout(r,100));s0.w=0;b.disabled=false;b.textContent=t;if(st!==s0||!$('sdlg').open)return;if(old())return err('st-err','最新の記録を確認できませんでした。通信を確認して、もう一度押してください。')}
+    if(n===s0.n){const c=calc(of(s0.month)),q=tr(c.half+c.set),f=q>0?'b':'a';if(!q)return err('st-err','この月は、もう精算ずみです。');if(Math.abs(q)!==n||f!==s0.from){s0.n=Math.abs(q);s0.from=f;$('st-amt').value=s0.n;$('st-who').innerHTML=`${pill(f)}<b>→</b>${pill(oth(f))}`;return err('st-err','記録が新しくなったので、金額を直しました。確かめて、もう一度押してください。')}}}
+  busy=true;const o=st.id&&E.get(st.id),d=o?.date||today(),lb=$('st-ok').textContent;$('st-ok').disabled=true;$('st-ok').textContent='保存しています…';
   try{await change([[st.id||newId(),{type:'settle',amount:n,payer:st.from,date:d,month:st.month,at:o?.at||Date.now()}]],sm(st.month)+'分の精算を記録しました');$('sdlg').close();render()}catch(x){err('st-err',why(x))}finally{busy=false;$('st-ok').disabled=false;$('st-ok').textContent=lb}};
 $('st-del').onclick=async()=>{if(busy||!st?.id)return;busy=true;try{await change([[st.id,null]],'精算の記録を削除しました');$('sdlg').close();render()}catch(x){err('st-err',why(x))}finally{busy=false}};
 $('csv').onclick=async()=>{const q=v=>{let s=String(v??'');if(/^[=+\-@\t]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};

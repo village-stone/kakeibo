@@ -1,5 +1,5 @@
 /* 画面のファイルだけを端末に置いて、すぐ開けるようにする。記録は扱わない */
-const C='kakeibo-2',F=['./','icon.png'];
+const C='kakeibo-3',F=['./','icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(x=>new Request(x,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),root=new URL('./',location).pathname;if(q.method!=='GET')return;
