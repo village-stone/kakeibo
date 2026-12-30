@@ -51,7 +51,9 @@ const GAS=(()=>{
   const alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   if(!alone&&!HQ.has('go')){if(K)history.replaceState(null,'','#k='+encodeURIComponent(K)+'&me='+BOOT.me+'&go=1');
     if(K)document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='hm';d.innerHTML='<img src="icon.png" alt=""><h2>ふたりの家計簿</h2><ol><li>Safariの共有ボタンを押す</li><li>「ホーム画面に追加」を選ぶ</li><li>¥のアイコンを確かめて「追加」</li></ol><button class="go">いま開く</button>';document.body.append(d);d.lastChild.onclick=()=>d.remove()})}
-  if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  /* 新しい画面が届いたら、入力の途中でなければ自動で切り替える */
+  if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done)return;const go=()=>{if(document.querySelector('dialog[open],#lock,#hm')||flying)return setTimeout(go,1000);done=true;location.reload()};go()});
+    const reg=()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});addEventListener('load',reg)}
   const snap=g=>f=>{const h=()=>f(g());L.push(h);if(cur)setTimeout(h,0)},id=()=>{const a=new Uint8Array(15);crypto.getRandomValues(a);return[...a].map(x=>(x%36).toString(36)).join('')};
   const meta={fromCache:false};
   const db={batch:W=>write('save',W.map(([i,d])=>({id:i,d}))),
@@ -126,7 +128,7 @@ section{padding-block:26px}
 <div id="v-year" hidden><header class="bar1"><div class="w"><claude-header><h1 class="pop">月ごとの推移</h1></claude-header>
 <div class="hd"><b id="yt"></b><button id="yall" hidden style="background:#fff">合計にもどす</button></div><div class="big pop n" id="yv"></div><p id="yd"></p>
 <div class="ch" id="ch"></div></div></header>
-<main class="w"><section><h2>項目ごと</h2><p class="s">12か月分です。項目を押すと、上のグラフがその項目に変わります。</p><div class="tiles" id="ytiles"></div></section></main></div>
+<main class="w"><section><h2>項目ごと</h2><p class="s">12か月分です。項目を押すと、上のグラフがその項目に変わります。</p><div class="tiles" id="ytiles"></div></section><p class="s">画面の版：12/30 22:55</p></main></div>
 
 <style>
 form.set{display:grid;gap:16px;margin-top:14px}label.f{display:grid;gap:6px;font-weight:800}
