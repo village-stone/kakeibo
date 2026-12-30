@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>家計簿</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="家計簿"><meta name="theme-color" content="#ffd83d">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png"><link rel="icon" type="image/png" href="icon.png">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#ffd83d;color:#221c35;font:500 17px/1.7 "Hiragino Maru Gothic ProN",sans-serif}main{min-height:100%;display:grid;place-content:center;justify-items:center;gap:18px;padding:28px;text-align:center}img{width:112px;height:112px;border-radius:26px;box-shadow:0 6px 20px #0002}h1{margin:0;font-size:26px}ol{margin:0;padding-left:1.4em;text-align:left}a,button{display:grid;place-items:center;min-height:56px;min-width:240px;border:0;border-radius:28px;background:#221c35;color:#fff;font:inherit;font-weight:700;text-decoration:none}input{width:240px;min-height:52px;border:2px solid #221c35;border-radius:14px;font-size:17px;text-align:center}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#ffd83d}[hidden]{display:none!important}</style></head><body>
+<main id="m"><img src="icon.png" alt=""><h1>ふたりの家計簿</h1><div id="how"><ol><li>Safariの共有ボタンを押す</li><li>「ホーム画面に追加」を選ぶ</li><li>¥のアイコンを確かめて「追加」</li></ol></div><form id="f" hidden><p style="margin:0 0 8px">合言葉を入れてください</p><input id="k" autocomplete="off" autocapitalize="none" aria-label="合言葉"><button style="margin-top:12px">開く</button></form><a id="go" href="#">いま開く</a></main>
+<script>
+const APP='https://script.google.com/macros/s/AKfycbwQxMskY8AZ445XM-9z4E7u0v90rr0aZsqB7wxEZ6JFW_Vgv2bHAXs_znSlfhtDOfH11Q/exec';
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.hash.slice(1)),alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const mem=(k,v)=>{try{if(v)localStorage.setItem(k,v);return localStorage.getItem(k)||''}catch{return v||''}};
+const me=q.get('me')==='a'?'a':q.get('me')==='b'?'b':mem('me')||'b';let k=(q.get('k')||mem('k')).trim().toLowerCase();
+const url=()=>APP+'?k='+encodeURIComponent(k)+'&me='+me;
+const show=()=>{mem('k',k);mem('me',me);if(alone){const i=document.createElement('iframe');i.title='ふたりの家計簿';i.src=url();$('m').hidden=true;document.body.append(i)}else location.replace(url())};
+$('f').onsubmit=e=>{e.preventDefault();k=$('k').value.trim().toLowerCase();if(k)show()};
+if(!k){$('how').hidden=$('go').hidden=true;$('f').hidden=false}
+else if(alone||q.has('go'))show();
+else{$('go').href=url();history.replaceState(null,'','#k='+encodeURIComponent(k)+'&me='+me+'&go=1')}
+</script></body></html>
