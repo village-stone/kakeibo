@@ -11,9 +11,9 @@ const $=i=>document.getElementById(i),q=new URLSearchParams(location.hash.slice(
 const mem=(k,v)=>{try{if(v)localStorage.setItem(k,v);return localStorage.getItem(k)||''}catch{return v||''}};
 const me=q.get('me')==='a'?'a':q.get('me')==='b'?'b':mem('me')||'b';let k=(q.get('k')||mem('k')).trim().toLowerCase();
 const url=()=>APP+'?k='+encodeURIComponent(k)+'&me='+me;
-const show=()=>{mem('k',k);mem('me',me);if(alone){const i=document.createElement('iframe');i.title='ふたりの家計簿';i.src=url();$('m').hidden=true;document.body.append(i)}else location.replace(url())};
+const show=()=>{mem('k',k);mem('me',me);const i=document.createElement('iframe');i.title='ふたりの家計簿';i.src=url();$('m').hidden=true;document.body.append(i)};
 $('f').onsubmit=e=>{e.preventDefault();k=$('k').value.trim().toLowerCase();if(k)show()};
 if(!k){$('how').hidden=$('go').hidden=true;$('f').hidden=false}
 else if(alone||q.has('go'))show();
-else{$('go').href=url();history.replaceState(null,'','#k='+encodeURIComponent(k)+'&me='+me+'&go=1')}
+else{$('go').onclick=e=>{e.preventDefault();show()};history.replaceState(null,'','#k='+encodeURIComponent(k)+'&me='+me+'&go=1')}
 </script></body></html>
