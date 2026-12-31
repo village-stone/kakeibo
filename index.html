@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light;--ink:#221c35;--soft:#625b78;--sun:#ffd83d;--paper:#fff;--line:#e6e1f0;--fill:#f5f2fb;--a:#2f5bff;--b:#e42c78}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;padding-bottom:110px}
+html{background:var(--sun)}body{margin:0;min-height:100vh;background:linear-gradient(#fff,#fff) var(--sun);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;padding-bottom:110px}
 h1,h2,p{margin:0}h2:focus{outline:0}h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",sans-serif;font-weight:400}h2{font-size:21px;line-height:1.35}
 .w{max-width:760px;margin:0 auto;padding-inline:18px}
 button,input,select{font:inherit;color:inherit}
@@ -23,12 +23,12 @@ b{font-weight:800}.n{white-space:nowrap;font-variant-numeric:tabular-nums}.s{col
 </style>
 <style>
 #lock{position:fixed;inset:0;z-index:50;background:#ffd83d;display:grid;place-items:center;padding:24px}#lock form{display:grid;gap:14px;width:min(360px,100%);text-align:center}
-#hm{position:fixed;inset:0;z-index:60;background:#ffd83d;display:grid;place-content:center;justify-items:center;gap:18px;padding:28px;text-align:center}#hm img{width:112px;height:112px;border-radius:26px}#hm ol{margin:0;padding-left:1.4em;text-align:left}#hm button{min-width:240px;min-height:56px}
-.old #mon::after{content:"更新中";font-size:12px;margin-left:8px;opacity:.7}</style>
+#hm{position:fixed;inset:0;z-index:60;background:#ffd83d;display:grid;place-content:center;justify-items:center;gap:18px;padding:28px;text-align:center}#hm img{width:112px;height:112px;border-radius:26px}#hm ol{margin:0;padding-left:1.4em;text-align:left}#hm button{min-width:240px;min-height:56px}</style>
 <script>
 /* Googleのプログラム（api）とのやりとり。家計簿の本体は、この窓口だけを使う */
 const APP='https://script.google.com/macros/s/AKfycbwQxMskY8AZ445XM-9z4E7u0v90rr0aZsqB7wxEZ6JFW_Vgv2bHAXs_znSlfhtDOfH11Q/exec';
 const LS={get(k){try{return localStorage.getItem('kk.'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('kk.'+k):localStorage.setItem('kk.'+k,v)}catch{}}};
+const unld=()=>document.documentElement.classList.remove('ld'),NOTE='最新の記録をまだ確認できていません。表示は前に読み込んだ内容です。',note=t=>{const x=document.getElementById('stx'),s=document.getElementById('status');if(!x||!t&&x.textContent!==NOTE)return;x.textContent=t;s.hidden=!t};
 const HQ=new URLSearchParams(location.hash.slice(1)),BOOT={k:(HQ.get('k')||LS.get('k')||'').trim().toLowerCase(),me:['a','b'].find(x=>x===(HQ.get('me')||LS.get('me')))||'b'};
 document.documentElement.classList.add('old');
 const GAS=(()=>{
@@ -39,14 +39,15 @@ const GAS=(()=>{
   const write=async(a,p)=>{seq++;flying++;try{const r=await call(a,p);take(r.state)}finally{flying--}};
   const poll=async()=>{if(document.hidden||flying||!cur)return;const n=seq;try{const r=await call('load');if(n===seq&&!flying)take(r.state)}catch{}};
   setInterval(poll,20000);document.addEventListener('visibilitychange',poll);
-  const go=r=>{info=r;LS.set('k',K);LS.set('me',BOOT.me);take(r.state);open();document.documentElement.classList.remove('old')};
-  function lock(msg){if(!document.body)return document.addEventListener('DOMContentLoaded',()=>lock(msg));if(document.getElementById('lock'))return;document.getElementById('hm')?.remove();const d=document.createElement('div');d.id='lock';d.innerHTML='<form><h2>ふたりの家計簿</h2><label class="f">合言葉<input id="lk" autocomplete="off" autocapitalize="none" spellcheck="false"></label><p class="warn" id="lke" role="alert"></p><button class="go">開く</button></form>';document.body.append(d);document.getElementById('lke').textContent=typeof msg==='string'?msg:'';
+  const go=r=>{info=r;LS.set('k',K);LS.set('me',BOOT.me);take(r.state);open();document.documentElement.classList.remove('old');note('');unld()};
+  function lock(msg){if(!document.body)return document.addEventListener('DOMContentLoaded',()=>lock(msg));if(document.getElementById('lock'))return;document.getElementById('hm')?.remove();unld();const d=document.createElement('div');d.id='lock';d.innerHTML='<form><h2>ふたりの家計簿</h2><label class="f">合言葉<input id="lk" autocomplete="off" autocapitalize="none" spellcheck="false"></label><p class="warn" id="lke" role="alert"></p><button class="go">開く</button></form>';document.body.append(d);document.getElementById('lke').textContent=typeof msg==='string'?msg:'';
     const f=d.firstChild,b=f.lastChild;f.onsubmit=async e=>{e.preventDefault();K=document.getElementById('lk').value.trim().toLowerCase();if(!K||b.disabled)return;b.disabled=true;b.textContent='確認しています…';
       try{const r=await call('open');d.remove();go(r);document.dispatchEvent(new Event('gas-open'))}catch(x){document.getElementById('lke').textContent=x.code==='key'?'合言葉が違います。':'つながりませんでした。もう一度お試しください。'}b.disabled=false;b.textContent='開く'}}
   const OLD='合言葉が違います。新しいリンクをもらうか、合言葉を入れてください。';
   /* 前回の内容をすぐ出してから、最新の記録を取りに行く */
-  const fresh=async()=>{const n=seq;try{const r=await call('open');if(n!==seq){info=r;return document.documentElement.classList.remove('old')}go(r)}catch(x){if(x.code==='key'){LS.set('s',null);LS.set('k',null);cur=null;return lock(OLD)}if(!cur)return lock('つながりませんでした。もう一度お試しください。');setTimeout(fresh,8000)}};
+  const fresh=async()=>{const n=seq;try{const r=await call('open');if(n!==seq){info=r;document.documentElement.classList.remove('old');note('');return unld()}go(r)}catch(x){if(x.code==='key'){LS.set('s',null);LS.set('k',null);cur=null;return lock(OLD)}if(!cur)return lock('つながりませんでした。もう一度お試しください。');unld();note(NOTE);setTimeout(fresh,8000)}};
   if(K&&K===LS.get('k'))try{const c=JSON.parse(LS.get('s'));if(c?.e&&c.s){take(c);open()}}catch{}
+  setTimeout(()=>{if(document.documentElement.classList.contains('old')){unld();if(cur)note(NOTE)}},8000);
   if(K)fresh();else document.addEventListener('DOMContentLoaded',()=>lock());
   const alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   if(!alone&&!HQ.has('go')){if(K)history.replaceState(null,'','#k='+encodeURIComponent(K)+'&me='+BOOT.me+'&go=1');
@@ -69,6 +70,18 @@ const GAS=(()=>{
 </script>
 </head>
 <body>
+<style>
+/* 開いてから最新の記録が届くまでの画面 */
+#load{position:fixed;inset:0;z-index:40;background:#ffd83d;display:grid;place-content:center;justify-items:center;gap:20px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+.ld #load{opacity:1;visibility:visible;pointer-events:auto;transition:none}.ld body{overflow:hidden}
+#load svg{width:min(260px,68vw);overflow:visible}#load p{font-size:19px}
+#load g{animation:lds 1.1s ease-in-out infinite alternate}#load g.l{animation-name:ldr}
+@keyframes lds{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}@keyframes ldr{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
+#load i{display:inline-block;animation:ldb 1.1s infinite}#load i:nth-child(2){animation-delay:.15s}#load i:nth-child(3){animation-delay:.3s}@keyframes ldb{0%,60%,100%{transform:none}30%{transform:translateY(-6px)}}
+</style>
+<div id="load" role="status"><svg viewBox="0 0 360 180" aria-hidden="true"><path d="M180 112l32 54h-64z" fill="#221c35"/><rect x="60" y="164" width="240" height="8" rx="4" fill="#f0b400"/><g style="transform-origin:180px 112px"><rect x="36" y="105" width="288" height="13" rx="6.5" fill="#fff" stroke="#221c35" stroke-width="3"/><g class="l" style="transform-origin:82px 72px"><circle cx="82" cy="72" r="33" fill="#2f5bff"/><circle cx="71" cy="70" r="4" fill="#fff"/><circle cx="93" cy="70" r="4" fill="#fff"/><path d="M73 82q9 9 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g><g class="l" style="transform-origin:278px 72px"><circle cx="278" cy="72" r="33" fill="#e42c78"/><circle cx="267" cy="70" r="4" fill="#fff"/><circle cx="289" cy="70" r="4" fill="#fff"/><path d="M269 82q9 9 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g></g></svg><p class="pop">読み込んでいます<i>.</i><i>.</i><i>.</i></p></div>
+<script>document.documentElement.classList.add('ld')</script>
+
 <style>
 .top{background:var(--sun);padding-bottom:14px;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}#sw.mv{transition:transform .16s ease-out,opacity .16s}
 claude-header{display:flex;align-items:center;gap:4px;min-height:48px;--claude-color:#221c35}
@@ -133,12 +146,14 @@ section{padding-block:26px}
 <style>
 form.set{display:grid;gap:16px;margin-top:14px}label.f{display:grid;gap:6px;font-weight:800}
 ol{margin:10px 0 0;padding-left:1.4em}li{margin-bottom:6px}
+/* スマホの時計まわりのぼかしに、見出しが重ならないように下げる */
+@media(max-width:619px){.top,.bar1{padding-top:30px}}
 </style>
 <div id="v-set" hidden><header class="bar1"><div class="w"><claude-header><h1 class="pop">設定</h1></claude-header></div></header>
 <main class="w"><section><h2>2人の名前</h2><form class="set" id="sform"><div class="two" style="text-align:left"><label class="f"><span class="ca">1人目</span><input id="s-a" maxlength="8" placeholder="1人目"></label><label class="f"><span class="cb">2人目</span><input id="s-b" maxlength="8" placeholder="2人目"></label></div><button class="go" id="s-save">名前を保存</button></form>
 <label class="f" style="margin-top:20px">このスマホを使う人<select id="s-me"></select></label></section>
 <section><h2>それぞれのリンク</h2><p class="s" style="margin-bottom:12px">自分用のリンクを開き、ブラウザのメニューから「ホーム画面に追加」すると、次から押すだけで開けます。リンクを知っている人は誰でも記録を見られるので、2人以外には送らないでください。</p><div id="lnk" style="display:grid;gap:14px"></div><p class="s" id="aist" style="margin-top:16px"></p></section>
-<section id="csvw" hidden><h2>データの保存</h2><p style="margin-top:12px"><button id="csv">すべての記録をCSVで保存</button></p></section><p class="s">画面の版：12/30 22:56</p></main></div>
+<section id="csvw" hidden><h2>データの保存</h2><p style="margin-top:12px"><button id="csv">すべての記録をCSVで保存</button></p></section><p class="s">画面の版：12/31 15:23</p></main></div>
 
 <style>
 nav{position:fixed;inset:auto 0 0;background:#fff;border-top:2px solid var(--fill);z-index:3;padding:8px 0 14px}

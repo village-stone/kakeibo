@@ -1,5 +1,5 @@
 /* 画面のファイルだけを端末に置いて、すぐ開けるようにする。記録は扱わない */
-const C='kakeibo-8c492eaaba',F=['./','icon.png'];
+const C='kakeibo-eacd096881',F=['./','icon.png'];
 /* 切り替えの仕組みを持たない古い画面は、ここから開き直す */
 let HAD=false;const OLD=()=>clients.matchAll({type:'window'}).then(w=>w.forEach(x=>x.navigate&&HAD&&x.navigate(x.url).catch(()=>{})));
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(x=>new Request(x,{cache:'reload'})))))});
